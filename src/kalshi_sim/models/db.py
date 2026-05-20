@@ -83,7 +83,8 @@ class Market(Base):
     yes_sub_title: Mapped[str] = mapped_column(String(256))
     no_sub_title: Mapped[str] = mapped_column(String(256))
 
-    status: Mapped[str] = mapped_column(String(32), default="active", index=True)  # active, closed, determined...
+    status: Mapped[str] = mapped_column(String(32), default="active", index=True)  # active, closed, determined, settled...
+    result: Mapped[Optional[str]] = mapped_column(String(8))  # "yes" | "no" after resolution (for settlement)
     market_type: Mapped[str] = mapped_column(String(16), default="binary")
 
     open_time: Mapped[Optional[datetime]]
@@ -128,12 +129,20 @@ class Order(Base):
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
     ticker: Mapped[str] = mapped_column(ForeignKey("markets.ticker"), nullable=False, index=True)
 
-    side: Mapped[str] = mapped_column(String(8), nullable=False)  # "yes" | "no"
-    action: Mapped[str] = mapped_column(String(16), default="buy")  # buy/sell (Kalshi uses buy/sell)
+    side: Mapped[str] = mapped_column(String(8), nullable=False)  # "bid" | "ask" (V2) or legacy yes/no
+    action: Mapped[str] = mapped_column(String(16), default="buy")  # internal: buy/sell yes
 
-    # Price in dollars as string (e.g. "0.65") or cents? Kalshi uses dollars fixed pt for orders too.
+    # V2 shape: prices and counts as strings (fixed point)
     price_dollars: Mapped[str] = mapped_column(String(16), nullable=False)
-    count: Mapped[int] = mapped_column(Integer, nullable=False)  # contracts (integer for foundation)
+    count: Mapped[int] = mapped_column(Integer, nullable=False)  # whole contracts for sim MVP; fp support later
+
+    client_order_id: Mapped[Optional[str]] = mapped_column(String(128), index=True)
+    time_in_force: Mapped[str] = mapped_column(String(32), default="good_till_canceled")
+    post_only: Mapped[bool] = mapped_column(default=False)
+    reduce_only: Mapped[bool] = mapped_column(default=False)
+
+    # Execution info
+    avg_fill_price_dollars: Mapped[Optional[str]] = mapped_column(String(16))
 
     # Status
     status: Mapped[str] = mapped_column(String(16), default="open")  # open, filled, cancelled, partially_filled
@@ -205,6 +214,7 @@ class ApiKey(Base):
 
     key_id: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)  # the "api_key_id"
     # public_key_pem or private stub only on create
+    public_key_pem: Mapped[Optional[str]] = mapped_column(Text)  # stored for RSA verification
     name: Mapped[Optional[str]] = mapped_column(String(128))
     scopes: Mapped[list[str]] = mapped_column(JSON, default=list)  # ["read", "write"]
 

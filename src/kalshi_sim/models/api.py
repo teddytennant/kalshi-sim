@@ -74,20 +74,57 @@ class GetMarketsResponse(BaseModel):
     cursor: str = ""
 
 
-# --- Order / trading stubs (Phase 1 minimal) ---
+# --- Order V2 shapes (preferred for /portfolio/orders and SDK compatibility) ---
+# Matches Kalshi CreateOrderV2Request / CreateOrderV2Response closely
 
+class CreateOrderRequestV2(BaseModel):
+    """V2 request body for POST /trade-api/v2/portfolio/orders (and /events/orders alias).
+
+    Uses bid/ask side vocabulary, string fixed-point for price and count.
+    client_order_id for idempotency.
+    """
+
+    ticker: str
+    client_order_id: str
+    side: str = Field(..., pattern="^(bid|ask)$")  # bid = buy YES, ask = sell YES
+    count: str  # e.g. "10.00" or "5"
+    price: str  # e.g. "0.6500"
+    time_in_force: str = Field(default="good_till_canceled", pattern="^(fill_or_kill|good_till_canceled|immediate_or_cancel)$")
+    self_trade_prevention_type: str = Field(default="taker_at_cross", pattern="^(taker_at_cross|maker)$")
+    post_only: bool = False
+    reduce_only: bool = False
+    cancel_order_on_pause: bool = True
+    expiration_time: Optional[int] = None  # unix seconds
+    subaccount: int = 0
+    order_group_id: Optional[str] = None
+
+
+class CreateOrderResponseV2(BaseModel):
+    """V2 response for order create (partial fill supported)."""
+
+    order_id: str
+    client_order_id: Optional[str] = None
+    fill_count: str = "0.00"
+    remaining_count: str = "0.00"
+    average_fill_price: Optional[str] = None
+    average_fee_paid: Optional[str] = None
+    ts_ms: int
+    simulated: bool = True
+
+
+# Legacy stub kept for backward compat in Phase 1->2 transition (internal use only)
 class OrderCreateRequest(BaseModel):
-    """Stub request body for order creation (will be expanded in Phase 2)."""
+    """Legacy stub (yes/no). Deprecated; prefer CreateOrderRequestV2."""
 
     ticker: str
     side: str = Field(..., pattern="^(yes|no)$")
     action: str = Field(default="buy", pattern="^(buy|sell)$")
-    price_dollars: str  # "0.65" etc.
+    price_dollars: str
     count: int = Field(..., ge=1)
 
 
 class OrderResponse(BaseModel):
-    """Minimal response for created/resting order."""
+    """Legacy/minimal response."""
 
     order_id: str
     ticker: str
@@ -113,3 +150,78 @@ class GenerateApiKeyResponse(BaseModel):
     name: Optional[str] = None
     simulated: bool = True
     note: str = "This private key is shown only once. Store it securely. (Phase 1 stub)"
+
+
+# --- Portfolio shapes (balance, positions, fills, orders) for authenticated /portfolio/* ---
+
+class GetBalanceResponse(BaseModel):
+    """Shape for GET /trade-api/v2/portfolio/balance (values in cents + dollars fp)."""
+
+    balance: int  # cents available
+    balance_dollars: str
+    portfolio_value: int  # cents (marked value of positions)
+    updated_ts: int
+    simulated: bool = True
+
+
+class MarketPosition(BaseModel):
+    """Per-market position entry (simplified Kalshi fidelity)."""
+
+    ticker: str
+    position_fp: str  # signed, e.g. "5.00" long yes, "-3.00" short yes
+    total_traded_dollars: str = "0.0000"
+    market_exposure_dollars: str = "0.0000"
+    realized_pnl_dollars: str = "0.0000"
+    resting_orders_count: int = 0
+    fees_paid_dollars: str = "0.0000"
+    last_updated_ts: Optional[str] = None
+
+
+class GetPositionsResponse(BaseModel):
+    """Shape for GET /trade-api/v2/portfolio/positions"""
+
+    market_positions: list[MarketPosition] = Field(default_factory=list)
+    event_positions: list[dict] = Field(default_factory=list)  # stub for now
+    cursor: str = ""
+
+
+class FillResponse(BaseModel):
+    """Single fill / trade execution."""
+
+    fill_id: str
+    order_id: str
+    ticker: str
+    count_fp: str
+    yes_price_dollars: str
+    no_price_dollars: str = "0.0000"  # derived
+    is_taker: bool = True
+    fee_cost: str = "0.0000"
+    created_time: str
+
+
+class GetFillsResponse(BaseModel):
+    """Shape for GET /trade-api/v2/portfolio/fills"""
+
+    fills: list[FillResponse]
+    cursor: str = ""
+
+
+class OrderSummary(BaseModel):
+    """Open or recent order for /portfolio/orders list."""
+
+    order_id: str
+    client_order_id: Optional[str] = None
+    ticker: str
+    side: str
+    price_dollars: str
+    count: int
+    filled_count: int = 0
+    status: str  # open, filled, cancelled, ...
+    created_at: Optional[str] = None
+
+
+class GetOrdersResponse(BaseModel):
+    """Response for listing user's orders."""
+
+    orders: list[OrderSummary]
+    cursor: str = ""

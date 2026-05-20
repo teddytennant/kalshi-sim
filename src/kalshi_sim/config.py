@@ -42,6 +42,12 @@ class Settings(BaseSettings):
     club_admin_secret: str = Field(default="dev-only-change-me", min_length=8)
     # redis_url: str | None = None
 
+    # Phase 2 dev convenience: bypass RSA signature checks (set false in prod-like tests)
+    dev_bypass_auth: bool = Field(
+        default=True,
+        description="If true, protected endpoints accept requests without valid KALSHI-ACCESS-* headers (uses demo user)",
+    )
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

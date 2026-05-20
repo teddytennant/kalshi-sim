@@ -24,6 +24,7 @@ from .api.orders import router as orders_router
 from .clients.kalshi_client import get_kalshi_client
 from .config import ensure_data_dir, get_settings
 from .db import init_db
+from .services.orderbook import rebuild_books_from_db
 from .services.sync import sync_markets
 
 logging.basicConfig(
@@ -50,7 +51,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         from .db import db_session
         with db_session() as db:
             await sync_markets(db, client, limit=30, status="open")
-        logger.info("Initial market sync complete — live Kalshi data ready")
+            loaded = rebuild_books_from_db(db)
+            logger.info(f"Initial market sync complete — live Kalshi data ready ({loaded} open orders restored to books)")
     except Exception as exc:
         logger.warning(f"Initial sync failed (will lazy-sync on first request): {exc}")
 

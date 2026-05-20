@@ -21,28 +21,36 @@ router = APIRouter(prefix="/trade-api/v2", tags=["markets"])
 @router.get("/markets", response_model=GetMarketsResponse)
 async def list_markets(
     limit: int = Query(20, ge=1, le=200),
-    status: str = Query("open", description="open|closed|settled|..."),
+    status: str = Query("open", description="open|active|closed|settled|..."),
     cursor: Optional[str] = None,
+    event_ticker: Optional[str] = Query(None, description="filter by event"),
+    series_ticker: Optional[str] = None,
     db=Depends(get_db),
     client: KalshiClient = Depends(get_kalshi_client),
 ):
-    """Kalshi-compatible GET /trade-api/v2/markets.
+    """Kalshi-compatible GET /trade-api/v2/markets with richer filters (event_ticker etc).
 
-    Returns live synced data. On first call after cold start we trigger a sync
-    so curl immediately shows real Kalshi markets.
+    Live synced + simulated=True marker.
     """
-    # Naive: if no local markets, do an immediate sync (foundation simplicity)
-    # Upstream accepts "open"; local DB stores "active" etc. Use appropriate value for each.
     sync_status = status
     db_status = "active" if status in ("open", "active") else status
     local = get_local_markets(db, limit=limit, status=db_status if db_status != "all" else None)
+
+    # Apply extra filters in python for Phase 2 (could push to SQL)
+    if event_ticker:
+        local = [m for m in local if m.event_ticker == event_ticker]
+    if series_ticker:
+        local = [m for m in local if getattr(m, "series_ticker", "") == series_ticker][:limit]
+
     if not local:
         logger.info("No local markets — performing initial sync")
         await sync_markets(db, client, limit=limit, status=sync_status)
         local = get_local_markets(db, limit=limit, status=db_status if db_status != "all" else None)
+        if event_ticker:
+            local = [m for m in local if m.event_ticker == event_ticker]
 
     markets = []
-    for m in local:
+    for m in local[:limit]:
         markets.append(
             MarketResponse(
                 ticker=m.ticker,
@@ -69,6 +77,32 @@ async def list_markets(
         )
 
     return GetMarketsResponse(markets=markets, cursor="")
+
+
+@router.get("/events")
+async def list_events(
+    limit: int = Query(20, ge=1, le=200),
+    status: str = Query("open"),
+    db=Depends(get_db),
+):
+    """Basic /trade-api/v2/events stub.
+    Returns unique events derived from synced markets (grouped by event_ticker).
+    Sufficient for SDK discovery + club use until full event sync.
+    """
+    markets = get_local_markets(db, limit=200, status=status if status != "all" else None)
+    events_map: dict[str, dict] = {}
+    for m in markets:
+        et = m.event_ticker or m.ticker.split("-")[0]
+        if et not in events_map:
+            events_map[et] = {
+                "event_ticker": et,
+                "title": m.title or et,
+                "status": m.status,
+                "markets": [],
+            }
+        events_map[et]["markets"].append(m.ticker)
+    events = list(events_map.values())[:limit]
+    return {"events": events, "cursor": ""}
 
 
 @router.get("/markets/{ticker}", response_model=MarketResponse)
