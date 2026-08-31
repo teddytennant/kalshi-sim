@@ -1,6 +1,6 @@
 # kalshi-sim
 
-**Kalshi Trade API v2 Simulator** — Paper trading environment for the school Prediction Markets Club.
+**Kalshi Trade API v2 Simulator** — Paper trading environment for testing strategies and bots against live Kalshi market data.
 
 Live market data synced from the real Kalshi public endpoints. Paper money only. Full API fidelity under `/trade-api/v2/...` so official SDKs and bots can point here with zero (or minimal) changes for testing strategies.
 
@@ -39,6 +39,4 @@ Next phases: full auth verification, matching engine, paper trading service, WS,
 
 ## Project Layout
 
-Follows the approved plan + `docs/plans/06-python-backend.md` patterns from the sibling Principia project.
-
-See plan at the education/prediction-club session.
+Standard `src/` layout under `src/kalshi_sim/`, with ruff, mypy (strict), and pytest configured in `pyproject.toml`.

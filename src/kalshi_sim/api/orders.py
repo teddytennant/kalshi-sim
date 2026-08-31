@@ -140,7 +140,7 @@ async def get_fills(
 # --- Also support common legacy GET /portfolio/orders?status=open style (already covered) ---
 
 
-# --- Privileged admin actions (for TUI / club ops / teaching). Protected by CLUB_ADMIN_SECRET header ---
+# --- Privileged admin actions (for TUI / operator use). Protected by CLUB_ADMIN_SECRET header ---
 # Call with:  -H "X-Kalshi-Sim-Admin: $CLUB_ADMIN_SECRET"
 
 @router.post("/admin/reset-user")
@@ -150,7 +150,7 @@ async def admin_reset(
     admin_secret: str = Header(None, alias="X-Kalshi-Sim-Admin"),
 ):
     """Reset a paper account to starting balance, cancel all its orders, zero positions.
-    Used before club meetings etc.
+    Used before a trading session, etc.
     """
     svc = get_paper_service(db)
     try:

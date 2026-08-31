@@ -1,7 +1,7 @@
 # Phase 2 — API Fidelity & Paper Trading Engine (kalshi-sim)
 
 **Date:** 2026-05-20  
-**Status:** Complete — solid for club strategy testing. (TUI + B&W site in Phase 3)
+**Status:** Complete — solid for strategy testing. (TUI + B&W site in Phase 3)
 
 ## Delivered (per approved plan §10 Kalshi matrix + §4/6/2)
 
@@ -84,6 +84,6 @@ Turn `DEV_BYPASS_AUTH=false` in .env for full RSA end-to-end (SDK will just sign
 - WS channels (AsyncAPI fidelity) + Redis
 - More markets (series, history), tests, docker, seed scripts
 
-**This slice makes kalshi-sim fully usable for Prediction Markets Club strategy development, backtesting, and live paper trading against real Kalshi data.**
+**This slice makes kalshi-sim fully usable for strategy development, backtesting, and live paper trading against real Kalshi data.**
 
 See also: FOUNDATION.md, AGENTS.md, the root plan.md (session 019e45ad...).

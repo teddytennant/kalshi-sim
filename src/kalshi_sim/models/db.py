@@ -32,7 +32,7 @@ def gen_uuid() -> str:
 
 
 class User(Base):
-    """Club member / paper trader. Human-readable username for leaderboard."""
+    """Paper trader. Human-readable username for leaderboard."""
 
     __tablename__ = "users"
 

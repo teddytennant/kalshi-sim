@@ -29,7 +29,7 @@ Everything is documented, typed, and follows the "copy style from fastapi-server
 ## How to Run (Developer)
 
 ```bash
-cd /home/gradient/all-my-repos/education/prediction-club/kalshi-sim
+cd kalshi-sim
 
 python -m venv .venv
 source .venv/bin/activate

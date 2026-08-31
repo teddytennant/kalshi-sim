@@ -87,7 +87,7 @@ async def list_events(
 ):
     """Basic /trade-api/v2/events stub.
     Returns unique events derived from synced markets (grouped by event_ticker).
-    Sufficient for SDK discovery + club use until full event sync.
+    Sufficient for SDK discovery until full event sync.
     """
     markets = get_local_markets(db, limit=200, status=status if status != "all" else None)
     events_map: dict[str, dict] = {}

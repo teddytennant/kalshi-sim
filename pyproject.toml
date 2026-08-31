@@ -1,7 +1,7 @@
 [project]
 name = "kalshi-sim"
 version = "0.1.0"
-description = "Kalshi Trade API v2 Simulator — paper trading for Prediction Markets Club (educational)"
+description = "Kalshi Trade API v2 Simulator — educational paper trading against live market data"
 readme = "README.md"
 requires-python = ">=3.12"
 license = {text = "MIT"}
